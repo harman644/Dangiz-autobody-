@@ -82,6 +82,8 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
     authReady,
     isAdmin,
     adminChecking,
+    adminVerifyError,
+    retryAdminVerification,
     resendVerificationEmail,
     reloadCurrentUser,
     logout,
@@ -443,11 +445,27 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
           ) : (
             <div className="max-w-lg w-full bg-[#06152B] border border-[#D71920] p-8 sm:p-10 text-center space-y-4">
               <ShieldAlert className="w-10 h-10 text-[#D71920] mx-auto" />
-              <h1 className="font-garamond text-3xl text-white">CRM Portal Access Restricted</h1>
+              <h1 className="font-garamond text-3xl text-white">
+                {adminVerifyError && isAuthorizedAdminEmail(user.email)
+                  ? 'Administrator Verification Unavailable'
+                  : 'CRM Portal Access Restricted'}
+              </h1>
               <p className="text-sm text-[#C8D0DA] leading-relaxed">
-                Signed in as <span className="text-white">{user.email}</span>. Login to the DANGIZ AUTOBODY Management CRM Portal is strictly restricted to authorized administrator accounts only.
+                Signed in as <span className="text-white">{user.email}</span>.{' '}
+                {adminVerifyError && isAuthorizedAdminEmail(user.email)
+                  ? `${adminVerifyError} Please retry verification once deployment finishes.`
+                  : 'Login to the DANGIZ AUTOBODY Management CRM Portal is strictly restricted to authorized administrator accounts only.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                {adminVerifyError && isAuthorizedAdminEmail(user.email) && (
+                  <button
+                    type="button"
+                    onClick={() => void retryAdminVerification()}
+                    className="bg-[#123B72] hover:bg-[#194c91] text-white text-xs font-semibold uppercase tracking-[0.16em] px-6 py-3"
+                  >
+                    Retry Verification
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void logout()}

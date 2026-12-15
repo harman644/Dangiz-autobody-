@@ -72,9 +72,11 @@ interface AuthContextValue {
   isAdmin: boolean;
   adminChecking: boolean;
   adminVerifiedOnServer: boolean;
+  adminVerifyError: string;
   isDomainAuthorized: boolean | null;
   currentHostname: string;
   authRedirectError: string;
+  retryAdminVerification: () => Promise<void>;
   signInWithGoogle: () => Promise<User | null>;
   signInWithEmail: (email: string, password: string) => Promise<User>;
   registerWithEmail: (name: string, email: string, password: string) => Promise<User>;
@@ -97,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [adminChecking, setAdminChecking] = useState(false);
   const [adminVerifiedOnServer, setAdminVerifiedOnServer] = useState(false);
+  const [adminVerifyError, setAdminVerifyError] = useState('');
   const [isDomainAuthorized, setIsDomainAuthorized] = useState<boolean | null>(null);
   const [authRedirectError, setAuthRedirectError] = useState('');
   const currentHostname = typeof window !== 'undefined' ? window.location.hostname : '';
@@ -139,10 +142,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       !isAuthorizedAdminEmail(firebaseUser.email)
     ) {
       setAdminVerifiedOnServer(false);
+      setAdminVerifyError('');
       setAdminChecking(false);
       return;
     }
     setAdminChecking(true);
+    setAdminVerifyError('');
     try {
       const token = await firebaseUser.getIdToken();
       const response = await fetch('/api/auth/verify-admin', {
@@ -156,13 +161,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAdminVerifiedOnServer(Boolean(data.authorized));
       } else {
         setAdminVerifiedOnServer(false);
+        if (response.status >= 500 || response.status === 404) {
+          setAdminVerifyError('CRM verification service is temporarily unavailable.');
+        }
       }
     } catch {
       setAdminVerifiedOnServer(false);
+      setAdminVerifyError('Unable to reach CRM verification service.');
     } finally {
       setAdminChecking(false);
     }
   }, []);
+
+  const retryAdminVerification = useCallback(async () => {
+    if (auth.currentUser) {
+      await verifyAdminWithServer(auth.currentUser);
+    }
+  }, [verifyAdminWithServer]);
 
   useEffect(() => {
     // Check in background whether the active hostname (e.g., Vercel preview URL) is in Firebase authorizedDomains
@@ -356,9 +371,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdmin,
         adminChecking,
         adminVerifiedOnServer,
+        adminVerifyError,
         isDomainAuthorized,
         currentHostname,
         authRedirectError,
+        retryAdminVerification,
         signInWithGoogle,
         signInWithEmail,
         registerWithEmail,
