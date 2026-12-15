@@ -53,6 +53,7 @@ interface AuthContextValue {
   profile: UserProfile | null;
   authReady: boolean;
   isAdmin: boolean;
+  adminChecking: boolean;
   adminVerifiedOnServer: boolean;
   authRedirectError: string;
   signInWithGoogle: () => Promise<User | null>;
@@ -75,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [adminChecking, setAdminChecking] = useState(false);
   const [adminVerifiedOnServer, setAdminVerifiedOnServer] = useState(false);
   const [authRedirectError, setAuthRedirectError] = useState('');
 
@@ -116,8 +118,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       !isAuthorizedAdminEmail(firebaseUser.email)
     ) {
       setAdminVerifiedOnServer(false);
+      setAdminChecking(false);
       return;
     }
+    setAdminChecking(true);
     try {
       const token = await firebaseUser.getIdToken();
       const response = await fetch('/api/auth/verify-admin', {
@@ -134,6 +138,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {
       setAdminVerifiedOnServer(false);
+    } finally {
+      setAdminChecking(false);
     }
   }, []);
 
@@ -176,20 +182,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthRedirectError('');
     const { isIOS, isInIframe } = getAuthEnvironmentInfo();
 
-    // On iOS in a top-level browser tab, full-page redirect avoids mobile popup blocking & invalid URL redirects
-    if (isIOS && !isInIframe) {
-      await signInWithRedirect(auth, googleProvider, browserPopupRedirectResolver);
-      return null;
-    }
-
     try {
+      // signInWithPopup works across Desktop, Android, and iOS Safari/Chrome top-level tabs
+      // via window.opener postMessage without relying on third-party iframe storage blocked by Apple ITP.
       const result = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
-      await verifyAdminWithServer(result.user);
+      setUser(result.user);
+      await Promise.allSettled([
+        syncUserProfile(result.user),
+        verifyAdminWithServer(result.user),
+      ]);
       return result.user;
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
       const shouldTryRedirect =
         !isInIframe &&
+        !isIOS &&
         (code === 'auth/popup-blocked' ||
           code === 'auth/operation-not-supported-in-this-environment' ||
           code === 'auth/web-storage-unsupported');
@@ -200,7 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       throw err;
     }
-  }, [verifyAdminWithServer]);
+  }, [syncUserProfile, verifyAdminWithServer]);
 
   const signInWithEmail = useCallback(
     async (email: string, password: string) => {
@@ -300,6 +307,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         profile,
         authReady,
         isAdmin,
+        adminChecking,
         adminVerifiedOnServer,
         authRedirectError,
         signInWithGoogle,

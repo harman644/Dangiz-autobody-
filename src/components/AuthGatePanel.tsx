@@ -55,7 +55,12 @@ export function AuthGatePanel({
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
       const rawMessage = err instanceof Error ? err.message : 'Google Sign-In failed.';
-      if (
+      if (code === 'auth/unauthorized-domain') {
+        const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setError(
+          `Domain authorization required: Add "${currentHost}" under Firebase Console -> Authentication -> Settings -> Authorized domains (Project: stunning-union-68spf) to enable Google Sign-In on this deployment.`
+        );
+      } else if (
         code === 'auth/popup-blocked' ||
         code === 'auth/popup-closed-by-user' ||
         code === 'auth/cancelled-popup-request' ||
@@ -64,6 +69,8 @@ export function AuthGatePanel({
         setError(
           isInIframe
             ? 'Your browser blocked the Google Sign-In popup inside this embedded preview. Please tap "Open in Browser Tab for Google Sign-In" below or sign in using Email & Password.'
+            : isIOS
+            ? 'Please tap "Allow" if your browser asks to open a pop-up window for Google Sign-In, or sign in with your Authorized Admin Email & Password below.'
             : 'The Google Sign-In window could not complete. Please allow popups or sign in using Email & Password below.'
         );
       } else {

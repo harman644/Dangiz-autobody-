@@ -81,6 +81,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
     user,
     authReady,
     isAdmin,
+    adminChecking,
     resendVerificationEmail,
     reloadCurrentUser,
     logout,
@@ -354,7 +355,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
     </header>
   );
 
-  if (!authReady) {
+  if (!authReady || adminChecking) {
     return (
       <div className="min-h-screen w-full overflow-x-clip bg-[#071D3B] text-white flex flex-col">
         <PortalTopBar />
