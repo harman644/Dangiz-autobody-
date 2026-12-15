@@ -15,7 +15,13 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { auth, db, googleProvider, handleFirestoreError } from '../lib/firebase';
+import {
+  auth,
+  db,
+  firebaseApiKey,
+  googleProvider,
+  handleFirestoreError,
+} from '../lib/firebase';
 import { OperationType, type PreferredContact, type UserProfile } from '../types';
 
 export const AUTHORIZED_ADMIN_EMAILS = [
@@ -48,6 +54,17 @@ export function getAuthEnvironmentInfo() {
   return { isIOS, isMobile, isInIframe };
 }
 
+function isHostnameAuthorized(hostname: string, authorizedDomains: string[]): boolean {
+  const host = hostname.trim().toLowerCase();
+  if (!host) return false;
+  if (host === 'localhost' || host === '127.0.0.1') return true;
+  return authorizedDomains.some((entry) => {
+    const domain = entry.trim().toLowerCase();
+    if (!domain) return false;
+    return host === domain || host.endsWith(`.${domain}`);
+  });
+}
+
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
@@ -55,6 +72,8 @@ interface AuthContextValue {
   isAdmin: boolean;
   adminChecking: boolean;
   adminVerifiedOnServer: boolean;
+  isDomainAuthorized: boolean | null;
+  currentHostname: string;
   authRedirectError: string;
   signInWithGoogle: () => Promise<User | null>;
   signInWithEmail: (email: string, password: string) => Promise<User>;
@@ -78,7 +97,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [adminChecking, setAdminChecking] = useState(false);
   const [adminVerifiedOnServer, setAdminVerifiedOnServer] = useState(false);
+  const [isDomainAuthorized, setIsDomainAuthorized] = useState<boolean | null>(null);
   const [authRedirectError, setAuthRedirectError] = useState('');
+  const currentHostname = typeof window !== 'undefined' ? window.location.hostname : '';
 
   const syncUserProfile = useCallback(async (firebaseUser: User) => {
     if (!firebaseUser.emailVerified) {
@@ -144,6 +165,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Check in background whether the active hostname (e.g., Vercel preview URL) is in Firebase authorizedDomains
+    if (firebaseApiKey && currentHostname) {
+      void fetch(
+        `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=${encodeURIComponent(
+          firebaseApiKey
+        )}`
+      )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { authorizedDomains?: string[] } | null) => {
+          if (data && Array.isArray(data.authorizedDomains)) {
+            setIsDomainAuthorized(isHostnameAuthorized(currentHostname, data.authorizedDomains));
+          }
+        })
+        .catch(() => {
+          // Non-blocking pre-flight check
+        });
+    }
+
     // Handle any returning signInWithRedirect outcome cleanly
     void getRedirectResult(auth, browserPopupRedirectResolver)
       .then(async (result) => {
@@ -176,10 +215,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
     });
     return unsubscribe;
-  }, [syncUserProfile, verifyAdminWithServer]);
+  }, [currentHostname, syncUserProfile, verifyAdminWithServer]);
 
   const signInWithGoogle = useCallback(async (): Promise<User | null> => {
     setAuthRedirectError('');
+    if (isDomainAuthorized === false) {
+      const domainError = new Error('This deployment domain is not authorized for Google Sign-In.') as Error & {
+        code: string;
+      };
+      domainError.code = 'auth/unauthorized-domain';
+      throw domainError;
+    }
+
     const { isIOS, isInIframe } = getAuthEnvironmentInfo();
 
     try {
@@ -207,7 +254,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       throw err;
     }
-  }, [syncUserProfile, verifyAdminWithServer]);
+  }, [isDomainAuthorized, syncUserProfile, verifyAdminWithServer]);
 
   const signInWithEmail = useCallback(
     async (email: string, password: string) => {
@@ -309,6 +356,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdmin,
         adminChecking,
         adminVerifiedOnServer,
+        isDomainAuthorized,
+        currentHostname,
         authRedirectError,
         signInWithGoogle,
         signInWithEmail,

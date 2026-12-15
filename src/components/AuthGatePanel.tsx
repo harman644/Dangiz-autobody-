@@ -21,6 +21,8 @@ export function AuthGatePanel({
 }: AuthGatePanelProps) {
   const {
     authRedirectError,
+    isDomainAuthorized,
+    currentHostname,
     signInWithGoogle,
     signInWithEmail,
     registerWithEmail,
@@ -36,6 +38,14 @@ export function AuthGatePanel({
 
   const { isIOS, isMobile, isInIframe } = useMemo(() => getAuthEnvironmentInfo(), []);
   const directTabUrl = typeof window !== 'undefined' ? window.location.href : '/';
+  const isVercelPreviewHost =
+    currentHostname.endsWith('.vercel.app') &&
+    currentHostname !== 'dangizautobody.vercel.app' &&
+    currentHostname !== 'dangiz-autobody-9syh.vercel.app';
+  const productionUrl =
+    typeof window !== 'undefined'
+      ? `https://dangizautobody.vercel.app${window.location.pathname}${window.location.search}`
+      : 'https://dangizautobody.vercel.app/crm';
 
   const handleGoogle = async () => {
     setError('');
@@ -149,6 +159,23 @@ export function AuthGatePanel({
       {notice && (
         <div className="border border-[#123B72] bg-[#123B72]/30 px-4 py-3 text-xs text-white leading-relaxed">
           {notice}
+        </div>
+      )}
+
+      {isDomainAuthorized === false && (
+        <div className="border border-[#D71920] bg-[#071D3B] p-4 space-y-3">
+          <p className="text-xs text-white leading-relaxed">
+            Google Sign-In is disabled on <span className="font-mono-data text-[#D71920]">{currentHostname}</span> because this domain is not listed under Firebase Authorized Domains yet. Add <span className="font-mono-data">{currentHostname}</span> in Firebase Console (Project <span className="font-mono-data">stunning-union-68spf</span> → Authentication → Settings → Authorized domains), or sign in using Email &amp; Password below.
+          </p>
+          {isVercelPreviewHost && (
+            <a
+              href={productionUrl}
+              className="w-full bg-[#D71920] hover:bg-[#b5141a] text-white font-semibold text-xs uppercase tracking-[0.14em] py-2.5 px-4 flex items-center justify-center gap-2 transition-colors"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>Open Authorized Production Domain</span>
+            </a>
+          )}
         </div>
       )}
 

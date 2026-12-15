@@ -13,6 +13,7 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import { OperationType } from '../types';
 
 const app = initializeApp(firebaseConfig);
+export const firebaseApiKey = firebaseConfig.apiKey || '';
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
