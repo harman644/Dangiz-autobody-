@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --navy-primary: #071D3B;
+    --navy-deep: #06152B;
+    --blue-royal: #123B72;
+    --red-luxury: #D71920;
+    --white-pure: #FFFFFF;
+    --silver-soft: #C8D0DA;
+  }
+
+  html,
+  body {
+    background-color: #071D3B;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  h1, h2, h3, h4, .font-garamond {
+    font-family: 'EB Garamond', 'Cormorant Garamond', Garamond, Georgia, serif;
+  }
+}
+
+.font-garamond {
+  font-family: 'EB Garamond', 'Cormorant Garamond', Garamond, Georgia, serif;
+}
+
+.font-sans-body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-mono-data {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom thin luxury scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #06152B;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #123B72;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #D71920;
+}

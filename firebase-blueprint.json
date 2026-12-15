@@ -1,0 +1,285 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered customer account profile stored under users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "preferredContact": { "type": "string", "enum": ["Phone", "WhatsApp", "Email"] },
+        "role": { "type": "string", "enum": ["customer"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Automotive detailing, protection, or collision repair service managed in CRM.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "number": { "type": "string", "maxLength": 10 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shortDescription": { "type": "string", "maxLength": 400 },
+        "fullDescription": { "type": "string", "maxLength": 3000 },
+        "benefits": { "type": "array" },
+        "processSteps": { "type": "array" },
+        "faqs": { "type": "array" },
+        "indicativePrice": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "enabled": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "number", "title", "shortDescription", "fullDescription", "benefits", "processSteps", "faqs", "enabled", "order", "createdAt", "updatedAt"]
+    },
+    "BookedSlot": {
+      "title": "BookedSlot",
+      "description": "Non-PII slot lock preventing double bookings for a date and time slot.",
+      "type": "object",
+      "properties": {
+        "slotKey": { "type": "string", "maxLength": 40, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}$" },
+        "date": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "timeSlot": { "type": "string", "maxLength": 16 },
+        "bookingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["Active", "Released"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slotKey", "date", "timeSlot", "bookingId", "customerId", "status", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer service appointment record stored under bookings/{bookingId}.",
+      "type": "object",
+      "properties": {
+        "bookingCode": { "type": "string", "maxLength": 32 },
+        "slotKey": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "serviceTitle": { "type": "string", "maxLength": 120 },
+        "vehicleBrand": { "type": "string", "maxLength": 80 },
+        "vehicleModel": { "type": "string", "maxLength": 80 },
+        "vehicleYear": { "type": "string", "maxLength": 10 },
+        "registrationNumber": { "type": "string", "maxLength": 32 },
+        "vehicleType": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 32 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "preferredContact": { "type": "string", "enum": ["Phone", "WhatsApp", "Email"] },
+        "appointmentDate": { "type": "string", "maxLength": 16 },
+        "appointmentTime": { "type": "string", "maxLength": 16 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "photoUrls": { "type": "array" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "In Progress", "Completed", "Cancelled", "Cancellation Requested", "Rejected"] },
+        "assignedTechnician": { "type": "string", "maxLength": 120 },
+        "internalNotes": { "type": "string", "maxLength": 2000 },
+        "quotedAmount": { "type": "number" },
+        "cancellationReason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingCode", "slotKey", "customerId", "serviceId", "serviceTitle", "vehicleBrand", "vehicleModel", "vehicleYear", "registrationNumber", "vehicleType", "customerName", "customerPhone", "customerEmail", "preferredContact", "appointmentDate", "appointmentTime", "status", "createdAt", "updatedAt"]
+    },
+    "InsuranceClaim": {
+      "title": "InsuranceClaim",
+      "description": "Insurance collision repair claim record stored under claims/{claimId}.",
+      "type": "object",
+      "properties": {
+        "claimCode": { "type": "string", "maxLength": 32 },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "contactNumber": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "vehicleMakeModel": { "type": "string", "maxLength": 120 },
+        "registrationNumber": { "type": "string", "maxLength": 32 },
+        "insuranceCompany": { "type": "string", "maxLength": 120 },
+        "policyReference": { "type": "string", "maxLength": 100 },
+        "incidentDate": { "type": "string", "maxLength": 20 },
+        "damageDescription": { "type": "string", "maxLength": 2500 },
+        "photoUrls": { "type": "array" },
+        "additionalInfo": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["Submitted", "Under Review", "Inspection Required", "Estimate Prepared", "Awaiting Insurance Approval", "Approved", "Repair In Progress", "Completed", "Delivered"] },
+        "internalNotes": { "type": "string", "maxLength": 2000 },
+        "estimatedAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["claimCode", "customerId", "customerName", "contactNumber", "email", "vehicleMakeModel", "registrationNumber", "insuranceCompany", "policyReference", "incidentDate", "damageDescription", "status", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Curated workshop portfolio gallery item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Ceramic Coating", "Underbody Coating", "Interior Detailing", "Exterior Detailing", "PPF Installation", "Denting & Painting", "Before & After"] },
+        "vehicleName": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 800 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "beforeImageUrl": { "type": "string", "maxLength": 500 },
+        "afterImageUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "vehicleName", "imageUrl", "createdAt", "updatedAt"]
+    },
+    "CustomerReview": {
+      "title": "CustomerReview",
+      "description": "Customer testimonial record with admin moderation.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "serviceReceived": { "type": "string", "maxLength": 120 },
+        "rating": { "type": "number" },
+        "review": { "type": "string", "maxLength": 1500 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "serviceReceived", "rating", "review", "approved", "createdAt", "updatedAt"]
+    },
+    "EnquiryLead": {
+      "title": "EnquiryLead",
+      "description": "Website enquiry / CRM lead record.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2500 },
+        "source": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Qualified", "Converted", "Closed"] },
+        "followUpNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "message", "status", "createdAt", "updatedAt"]
+    },
+    "CrmCustomer": {
+      "title": "CrmCustomer",
+      "description": "CRM directory customer record managed by administrator.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "vehicleSummary": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "userUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "createdAt", "updatedAt"]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Configurable website headlines, contact info, hours, map coordinates, and FAQs.",
+      "type": "object",
+      "properties": {
+        "heroHeadline": { "type": "string", "maxLength": 160 },
+        "heroSubheadline": { "type": "string", "maxLength": 240 },
+        "heroDescription": { "type": "string", "maxLength": 600 },
+        "aboutHeading": { "type": "string", "maxLength": 200 },
+        "aboutDescription": { "type": "string", "maxLength": 1000 },
+        "businessPhone": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "businessEmail": { "type": "string", "maxLength": 160 },
+        "workshopAddress": { "type": "string", "maxLength": 400 },
+        "workingHours": { "type": "string", "maxLength": 300 },
+        "mapLat": { "type": "number" },
+        "mapLng": { "type": "number" },
+        "socialInstagram": { "type": "string", "maxLength": 200 },
+        "socialFacebook": { "type": "string", "maxLength": 200 },
+        "socialLinkedin": { "type": "string", "maxLength": 200 },
+        "generalFaqs": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heroHeadline", "heroSubheadline", "heroDescription", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "CRM audit & recent activity entry.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "maxLength": 160 },
+        "entityType": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "entityType", "entityId", "actorEmail", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Compressed image asset stored for gallery, bookings, or insurance claims.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scope": { "type": "string", "enum": ["gallery", "booking", "claim"] },
+        "mimeType": { "type": "string", "maxLength": 40 },
+        "dataUrl": { "type": "string", "maxLength": 350000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "scope", "mimeType", "dataUrl", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer profile documents isolated to owner and admin."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Service catalog managed by admin and publicly readable."
+    },
+    "/bookedSlots/{slotKey}": {
+      "schema": { "$ref": "#/entities/BookedSlot" },
+      "description": "Non-PII appointment slot reservation lock preventing double bookings."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Customer bookings isolated to booking owner and admin."
+    },
+    "/claims/{claimId}": {
+      "schema": { "$ref": "#/entities/InsuranceClaim" },
+      "description": "Insurance claims isolated to claim owner and admin."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Portfolio gallery items managed by admin and publicly readable."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/CustomerReview" },
+      "description": "Customer testimonials; approved reviews are public, unapproved restricted to admin."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/EnquiryLead" },
+      "description": "Contact enquiries and CRM leads; writable on create, readable/updatable by admin only."
+    },
+    "/crmCustomers/{customerId}": {
+      "schema": { "$ref": "#/entities/CrmCustomer" },
+      "description": "Private CRM customer directory accessible to admin only."
+    },
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Website content and workshop configuration."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Private CRM activity feed accessible to admin only."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Uploaded vehicle and gallery images."
+    }
+  }
+}

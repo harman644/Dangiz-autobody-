@@ -1,0 +1,426 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in [
+          'dangizautobody@pm.me',
+          'jaswindersohal54@gmail.com',
+          'shonkijatt270808@gmail.com'
+        ];
+    }
+    function isOwner(ownerUid) {
+      return isVerifiedUser() && request.auth.uid == ownerUid;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'preferredContact', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role == 'customer' &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        (!('preferredContact' in data) || data.preferredContact in ['Phone', 'WhatsApp', 'Email']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['slug', 'number', 'title', 'shortDescription', 'fullDescription', 'benefits', 'processSteps', 'faqs', 'enabled', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'slug', 'number', 'title', 'shortDescription', 'fullDescription', 'benefits', 'processSteps', 'faqs', 'indicativePrice', 'imageUrl', 'enabled', 'order', 'createdAt', 'updatedAt']) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 &&
+        data.number is string && data.number.size() >= 1 && data.number.size() <= 10 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.shortDescription is string && data.shortDescription.size() <= 400 &&
+        data.fullDescription is string && data.fullDescription.size() <= 3000 &&
+        data.benefits is list && data.benefits.size() <= 20 &&
+        data.processSteps is list && data.processSteps.size() <= 20 &&
+        data.faqs is list && data.faqs.size() <= 20 &&
+        data.enabled is bool &&
+        data.order is number &&
+        (!('indicativePrice' in data) || (data.indicativePrice is string && data.indicativePrice.size() <= 80)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBookedSlot(data) {
+      return data.keys().hasAll(['slotKey', 'date', 'timeSlot', 'bookingId', 'customerId', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['slotKey', 'date', 'timeSlot', 'bookingId', 'customerId', 'status', 'createdAt']) &&
+        isValidId(data.slotKey) && data.slotKey.size() <= 40 &&
+        data.date is string && data.date.size() == 10 &&
+        data.timeSlot is string && data.timeSlot.size() >= 3 && data.timeSlot.size() <= 16 &&
+        isValidId(data.bookingId) &&
+        isValidId(data.customerId) &&
+        data.status in ['Active', 'Released'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'bookingCode', 'slotKey', 'customerId', 'serviceId', 'serviceTitle',
+          'vehicleBrand', 'vehicleModel', 'vehicleYear', 'registrationNumber', 'vehicleType',
+          'customerName', 'customerPhone', 'customerEmail', 'preferredContact',
+          'appointmentDate', 'appointmentTime', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingCode', 'slotKey', 'customerId', 'serviceId', 'serviceTitle',
+          'vehicleBrand', 'vehicleModel', 'vehicleYear', 'registrationNumber', 'vehicleType',
+          'customerName', 'customerPhone', 'customerEmail', 'preferredContact',
+          'appointmentDate', 'appointmentTime', 'notes', 'photoUrls', 'status',
+          'assignedTechnician', 'internalNotes', 'quotedAmount', 'cancellationReason',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.bookingCode is string && data.bookingCode.size() >= 4 && data.bookingCode.size() <= 32 &&
+        isValidId(data.slotKey) &&
+        isValidId(data.customerId) &&
+        data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 128 &&
+        data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 120 &&
+        data.vehicleBrand is string && data.vehicleBrand.size() >= 1 && data.vehicleBrand.size() <= 80 &&
+        data.vehicleModel is string && data.vehicleModel.size() >= 1 && data.vehicleModel.size() <= 80 &&
+        data.vehicleYear is string && data.vehicleYear.size() >= 2 && data.vehicleYear.size() <= 10 &&
+        data.registrationNumber is string && data.registrationNumber.size() >= 2 && data.registrationNumber.size() <= 32 &&
+        data.vehicleType is string && data.vehicleType.size() >= 2 && data.vehicleType.size() <= 40 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+        data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 32 &&
+        data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160 &&
+        data.preferredContact in ['Phone', 'WhatsApp', 'Email'] &&
+        data.appointmentDate is string && data.appointmentDate.size() == 10 &&
+        data.appointmentTime is string && data.appointmentTime.size() >= 3 && data.appointmentTime.size() <= 16 &&
+        data.status in ['Pending', 'Confirmed', 'In Progress', 'Completed', 'Cancelled', 'Cancellation Requested', 'Rejected'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500)) &&
+        (!('photoUrls' in data) || (data.photoUrls is list && data.photoUrls.size() <= 5 && (data.photoUrls.size() == 0 || (data.photoUrls[0] is string && data.photoUrls[0].size() <= 1000)))) &&
+        (!('assignedTechnician' in data) || (data.assignedTechnician is string && data.assignedTechnician.size() <= 120)) &&
+        (!('internalNotes' in data) || (data.internalNotes is string && data.internalNotes.size() <= 2000)) &&
+        (!('quotedAmount' in data) || data.quotedAmount is number) &&
+        (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClaim(data) {
+      return data.keys().hasAll([
+          'claimCode', 'customerId', 'customerName', 'contactNumber', 'email',
+          'vehicleMakeModel', 'registrationNumber', 'insuranceCompany', 'policyReference',
+          'incidentDate', 'damageDescription', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'claimCode', 'customerId', 'customerName', 'contactNumber', 'email',
+          'vehicleMakeModel', 'registrationNumber', 'insuranceCompany', 'policyReference',
+          'incidentDate', 'damageDescription', 'photoUrls', 'additionalInfo',
+          'status', 'internalNotes', 'estimatedAmount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.claimCode is string && data.claimCode.size() >= 4 && data.claimCode.size() <= 32 &&
+        isValidId(data.customerId) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+        data.contactNumber is string && data.contactNumber.size() >= 5 && data.contactNumber.size() <= 32 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.vehicleMakeModel is string && data.vehicleMakeModel.size() >= 2 && data.vehicleMakeModel.size() <= 120 &&
+        data.registrationNumber is string && data.registrationNumber.size() >= 2 && data.registrationNumber.size() <= 32 &&
+        data.insuranceCompany is string && data.insuranceCompany.size() >= 2 && data.insuranceCompany.size() <= 120 &&
+        data.policyReference is string && data.policyReference.size() >= 2 && data.policyReference.size() <= 100 &&
+        data.incidentDate is string && data.incidentDate.size() >= 4 && data.incidentDate.size() <= 20 &&
+        data.damageDescription is string && data.damageDescription.size() >= 5 && data.damageDescription.size() <= 2500 &&
+        (!('photoUrls' in data) || (data.photoUrls is list && data.photoUrls.size() <= 6 && (data.photoUrls.size() == 0 || (data.photoUrls[0] is string && data.photoUrls[0].size() <= 1000)))) &&
+        (!('additionalInfo' in data) || (data.additionalInfo is string && data.additionalInfo.size() <= 1500)) &&
+        data.status in ['Submitted', 'Under Review', 'Inspection Required', 'Estimate Prepared', 'Awaiting Insurance Approval', 'Approved', 'Repair In Progress', 'Completed', 'Delivered'] &&
+        (!('internalNotes' in data) || (data.internalNotes is string && data.internalNotes.size() <= 2000)) &&
+        (!('estimatedAmount' in data) || data.estimatedAmount is number) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['title', 'category', 'vehicleName', 'imageUrl', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'vehicleName', 'description', 'imageUrl', 'beforeImageUrl', 'afterImageUrl', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.category in ['Ceramic Coating', 'Underbody Coating', 'Interior Detailing', 'Exterior Detailing', 'PPF Installation', 'Denting & Painting', 'Before & After'] &&
+        data.vehicleName is string && data.vehicleName.size() >= 2 && data.vehicleName.size() <= 120 &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 1000 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 800)) &&
+        (!('beforeImageUrl' in data) || (data.beforeImageUrl is string && data.beforeImageUrl.size() <= 1000)) &&
+        (!('afterImageUrl' in data) || (data.afterImageUrl is string && data.afterImageUrl.size() <= 1000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['customerName', 'serviceReceived', 'rating', 'review', 'approved', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['customerId', 'customerName', 'serviceReceived', 'rating', 'review', 'approved', 'createdAt', 'updatedAt']) &&
+        (!('customerId' in data) || isValidId(data.customerId)) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.serviceReceived is string && data.serviceReceived.size() >= 2 && data.serviceReceived.size() <= 120 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.review is string && data.review.size() >= 5 && data.review.size() <= 1500 &&
+        data.approved is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'phone', 'email', 'subject', 'message', 'source', 'status', 'followUpNotes', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.message is string && data.message.size() >= 3 && data.message.size() <= 2500 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        (!('subject' in data) || (data.subject is string && data.subject.size() <= 160)) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 60)) &&
+        data.status in ['New', 'Contacted', 'Qualified', 'Converted', 'Closed'] &&
+        (!('followUpNotes' in data) || (data.followUpNotes is string && data.followUpNotes.size() <= 2000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCrmCustomer(data) {
+      return data.keys().hasAll(['fullName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['fullName', 'phone', 'email', 'vehicleSummary', 'notes', 'userUid', 'createdAt', 'updatedAt']) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        (!('vehicleSummary' in data) || (data.vehicleSummary is string && data.vehicleSummary.size() <= 200)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+        (!('userUid' in data) || isValidId(data.userUid)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll(['heroHeadline', 'heroSubheadline', 'heroDescription', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'heroHeadline', 'heroSubheadline', 'heroDescription', 'aboutHeading', 'aboutDescription',
+          'businessPhone', 'whatsappNumber', 'businessEmail', 'workshopAddress', 'workingHours',
+          'mapLat', 'mapLng', 'socialInstagram', 'socialFacebook', 'socialLinkedin', 'generalFaqs', 'updatedAt'
+        ]) &&
+        data.heroHeadline is string && data.heroHeadline.size() <= 160 &&
+        data.heroSubheadline is string && data.heroSubheadline.size() <= 240 &&
+        data.heroDescription is string && data.heroDescription.size() <= 600 &&
+        (!('aboutHeading' in data) || (data.aboutHeading is string && data.aboutHeading.size() <= 200)) &&
+        (!('aboutDescription' in data) || (data.aboutDescription is string && data.aboutDescription.size() <= 1000)) &&
+        (!('businessPhone' in data) || (data.businessPhone is string && data.businessPhone.size() <= 40)) &&
+        (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 40)) &&
+        (!('businessEmail' in data) || (data.businessEmail is string && data.businessEmail.size() <= 160)) &&
+        (!('workshopAddress' in data) || (data.workshopAddress is string && data.workshopAddress.size() <= 400)) &&
+        (!('workingHours' in data) || (data.workingHours is string && data.workingHours.size() <= 300)) &&
+        (!('mapLat' in data) || data.mapLat is number) &&
+        (!('mapLng' in data) || data.mapLng is number) &&
+        (!('socialInstagram' in data) || (data.socialInstagram is string && data.socialInstagram.size() <= 200)) &&
+        (!('socialFacebook' in data) || (data.socialFacebook is string && data.socialFacebook.size() <= 200)) &&
+        (!('socialLinkedin' in data) || (data.socialLinkedin is string && data.socialLinkedin.size() <= 200)) &&
+        (!('generalFaqs' in data) || (data.generalFaqs is list && data.generalFaqs.size() <= 30)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['action', 'entityType', 'entityId', 'actorEmail', 'createdAt']) &&
+        data.keys().hasOnly(['action', 'entityType', 'entityId', 'actorEmail', 'createdAt']) &&
+        data.action is string && data.action.size() <= 160 &&
+        data.entityType is string && data.entityType.size() <= 60 &&
+        isValidId(data.entityId) &&
+        data.actorEmail is string && data.actorEmail.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['ownerId', 'scope', 'mimeType', 'dataUrl', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'scope', 'mimeType', 'dataUrl', 'createdAt']) &&
+        isValidId(data.ownerId) &&
+        data.scope in ['gallery', 'booking', 'claim'] &&
+        data.mimeType is string && data.mimeType.size() <= 40 &&
+        data.dataUrl is string && data.dataUrl.size() <= 350000 &&
+        data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Users (PII isolated to owner & admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == userId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidUserProfile(incoming()) && (
+        isAdmin() ||
+        (isOwner(userId) && incoming().uid == existing().uid && incoming().role == existing().role &&
+         incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'preferredContact', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Services (Public catalog, admin writes)
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isValidId(serviceId) && isAdmin() && isValidService(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(serviceId) && isAdmin() && isValidService(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    // BookedSlots (Non-PII availability lock; atomic with booking creation)
+    match /bookedSlots/{slotKey} {
+      allow get: if isValidId(slotKey);
+      allow list: if true;
+      allow create: if isValidId(slotKey) && isVerifiedUser() && isValidBookedSlot(incoming()) &&
+        incoming().slotKey == slotKey &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'Active' &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+      allow update: if isValidId(slotKey) && isAdmin() && isValidBookedSlot(incoming());
+      allow delete: if isValidId(slotKey) && isAdmin();
+    }
+
+    // Bookings (Owner & Admin isolated; atomic slot verification on create)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidId(bookingId) && isVerifiedUser() && isValidBooking(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        !('assignedTechnician' in incoming()) &&
+        !('internalNotes' in incoming()) &&
+        !('quotedAmount' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/bookedSlots/$(incoming().slotKey));
+      allow update: if isValidId(bookingId) && isSignedIn() && isValidBooking(incoming()) && (
+        (isAdmin() && incoming().customerId == existing().customerId && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time) ||
+        (isOwner(existing().customerId) &&
+         existing().status in ['Pending', 'Confirmed'] &&
+         incoming().customerId == existing().customerId &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().updatedAt == request.time &&
+         incoming().status == 'Cancellation Requested' &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancellationReason', 'updatedAt']))
+      );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // Insurance Claims (Owner & Admin isolated)
+    match /claims/{claimId} {
+      allow get: if isValidId(claimId) && (isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidId(claimId) && isVerifiedUser() && isValidClaim(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'Submitted' &&
+        !('internalNotes' in incoming()) &&
+        !('estimatedAmount' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(claimId) && isAdmin() && isValidClaim(incoming()) &&
+        incoming().customerId == existing().customerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(claimId) && isAdmin();
+    }
+
+    // Gallery (Public portfolio, admin writes)
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isAdmin() && isValidGalleryItem(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isAdmin() && isValidGalleryItem(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Reviews (Approved reviews public; admin full control; signed-in customer can submit unapproved)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (isAdmin() || existing().approved == true);
+      allow list: if isAdmin() || resource.data.approved == true;
+      allow create: if isValidId(reviewId) && isValidReview(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().approved == false && (!('customerId' in incoming()) || incoming().customerId == request.auth.uid))
+        );
+      allow update: if isValidId(reviewId) && isAdmin() && isValidReview(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // Enquiries / Leads (Public create with validation, Admin-only read/update/delete)
+    match /enquiries/{enquiryId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(enquiryId) && isValidEnquiry(incoming()) &&
+        incoming().status == 'New' &&
+        !('followUpNotes' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(enquiryId) && isAdmin() && isValidEnquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    // CRM Customers (Admin-only)
+    match /crmCustomers/{customerId} {
+      allow get: if isValidId(customerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(customerId) && isAdmin() && isValidCrmCustomer(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(customerId) && isAdmin() && isValidCrmCustomer(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(customerId) && isAdmin();
+    }
+
+    // Site Content & Config (Public read, Admin write)
+    match /siteContent/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isValidId(docId) && isAdmin() && isValidSiteContent(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // CRM Activity Logs (Admin-only)
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidActivityLog(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Media Assets (Gallery public, Booking/Claim owner & admin)
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId) && (
+        existing().scope == 'gallery' ||
+        isAdmin() ||
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(mediaId) && isVerifiedUser() && isValidMediaAsset(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (incoming().scope != 'gallery' || isAdmin());
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+  }
+}
